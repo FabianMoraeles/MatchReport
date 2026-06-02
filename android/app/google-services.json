@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "943971727531",
+    "project_id": "personal-2d574",
+    "storage_bucket": "personal-2d574.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:943971727531:android:30622f4bd81aa06d7e9fee",
+        "android_client_info": {
+          "package_name": "com.pareja.gastos"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBqzB5Dpr1XKDFrXKBgRhQlAEIxFlX2RVs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

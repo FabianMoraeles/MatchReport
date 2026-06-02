@@ -1,0 +1,10 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Modo simple sin autenticación: acceso libre.
+    // Suficiente para una app privada de dos personas distribuida por APK.
+    match /{document=**} {
+      allow read, write: if true;
+    }
+  }
+}
