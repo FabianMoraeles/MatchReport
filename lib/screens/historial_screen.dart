@@ -1,128 +1,143 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import '../models/gasto.dart';
 import '../models/perfil.dart';
 import '../services/firestore_service.dart';
+import '../theme/mg_colors.dart';
 import '../widgets/gasto_tile.dart';
+import 'gasto_sheet.dart';
 
-class HistorialScreen extends StatefulWidget {
+class HistorialBody extends StatefulWidget {
   final List<Perfil> perfiles;
+  final String activoId;
 
-  const HistorialScreen({super.key, required this.perfiles});
+  const HistorialBody(
+      {super.key, required this.perfiles, required this.activoId});
 
   @override
-  State<HistorialScreen> createState() => _HistorialScreenState();
+  State<HistorialBody> createState() => _HistorialBodyState();
 }
 
-class _HistorialScreenState extends State<HistorialScreen> {
+class _HistorialBodyState extends State<HistorialBody> {
   final _service = FirestoreService();
 
-  /// `null` = todos; de lo contrario filtra por id de perfil.
-  String? _filtroPerfilId;
-
-  Future<void> _confirmarEliminar(Gasto gasto) async {
-    final nombre = widget.perfiles.nombreDe(gasto.personaId);
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Eliminar gasto'),
-        content:
-            Text('¿Eliminar el gasto de ${gasto.categoria} ($nombre)?'),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancelar')),
-          FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Eliminar')),
-        ],
-      ),
-    );
-    if (ok == true && gasto.id != null) {
-      await _service.eliminarGasto(gasto.id!);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Gasto eliminado')),
-        );
-      }
-    }
-  }
+  /// `null` = todos; de lo contrario id de perfil.
+  String? _filtro;
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Historial',
-            style: TextStyle(fontWeight: FontWeight.bold)),
-        centerTitle: true,
-      ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: Row(
+    final mg = context.mg;
+    final fmtDia = DateFormat("d 'de' MMMM", 'es');
+
+    return StreamBuilder<List<Gasto>>(
+      stream: _service.gastosStream(),
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return Center(child: Text('Error: ${snapshot.error}'));
+        }
+        if (!snapshot.hasData) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        var gastos = snapshot.data!;
+        if (_filtro != null) {
+          gastos = gastos.where((g) => g.personaId == _filtro).toList();
+        }
+
+        // Agrupar por fecha (yyyy-MM-dd), ya vienen ordenados desc.
+        final grupos = <String, List<Gasto>>{};
+        final orden = <String>[];
+        for (final g in gastos) {
+          final key = DateFormat('yyyy-MM-dd').format(g.fecha);
+          if (!grupos.containsKey(key)) {
+            grupos[key] = [];
+            orden.add(key);
+          }
+          grupos[key]!.add(g);
+        }
+
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 96),
+          children: [
+            Row(
               children: [
-                ChoiceChip(
-                  label: const Text('Todos'),
-                  selected: _filtroPerfilId == null,
-                  onSelected: (_) => setState(() => _filtroPerfilId = null),
-                ),
+                _filtroChip('Todos', null, Theme.of(context).colorScheme.primary, mg),
                 for (final p in widget.perfiles) ...[
                   const SizedBox(width: 8),
-                  ChoiceChip(
-                    label: Text(p.nombre),
-                    selected: _filtroPerfilId == p.id,
-                    selectedColor: p.color.withValues(alpha: 0.4),
-                    onSelected: (_) =>
-                        setState(() => _filtroPerfilId = p.id),
-                  ),
+                  _filtroChip(p.nombre, p.id, p.color, mg),
                 ],
               ],
             ),
-          ),
-          Expanded(
-            child: StreamBuilder<List<Gasto>>(
-              stream: _service.gastosStream(),
-              builder: (context, snapshot) {
-                if (snapshot.hasError) {
-                  return Center(child: Text('Error: ${snapshot.error}'));
-                }
-                if (!snapshot.hasData) {
-                  return const Center(child: CircularProgressIndicator());
-                }
-                var gastos = snapshot.data!;
-                if (_filtroPerfilId != null) {
-                  gastos = gastos
-                      .where((g) => g.personaId == _filtroPerfilId)
-                      .toList();
-                }
-                if (gastos.isEmpty) {
-                  return const Center(
-                    child: Text('No hay gastos.',
-                        style: TextStyle(color: Colors.black54)),
-                  );
-                }
-                return RefreshIndicator(
-                  // El stream ya es en tiempo real; el pull-to-refresh
-                  // sólo da feedback visual.
-                  onRefresh: () async => await Future<void>.delayed(
-                      const Duration(milliseconds: 400)),
-                  child: ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(8, 0, 8, 80),
-                    itemCount: gastos.length,
-                    separatorBuilder: (_, _) =>
-                        const Divider(height: 1, indent: 64),
-                    itemBuilder: (context, i) => GastoTile(
-                      gasto: gastos[i],
-                      perfiles: widget.perfiles,
-                      onDelete: () => _confirmarEliminar(gastos[i]),
-                    ),
+            const SizedBox(height: 18),
+            if (orden.isEmpty)
+              _vacio(mg)
+            else
+              for (final key in orden) ...[
+                Row(
+                  children: [
+                    Icon(Icons.event, size: 17, color: mg.text4),
+                    const SizedBox(width: 8),
+                    Text(fmtDia.format(grupos[key]!.first.fecha),
+                        style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                            color: mg.text3)),
+                    const SizedBox(width: 8),
+                    Expanded(child: Container(height: 1, color: mg.border)),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                for (final g in grupos[key]!) ...[
+                  GastoTile(
+                    gasto: g,
+                    perfiles: widget.perfiles,
+                    mostrarPersona: true,
+                    onTap: () => abrirGastoSheet(context,
+                        perfiles: widget.perfiles,
+                        activoId: widget.activoId,
+                        gastoExistente: g),
                   ),
-                );
-              },
-            ),
-          ),
-        ],
+                  const SizedBox(height: 10),
+                ],
+                const SizedBox(height: 12),
+              ],
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _vacio(MgColors mg) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 48),
+        child: Column(
+          children: [
+            Icon(Icons.filter_alt_off, size: 52, color: mg.border),
+            const SizedBox(height: 12),
+            Text('No se encontraron gastos',
+                style: TextStyle(fontSize: 15, color: mg.text2)),
+            const SizedBox(height: 4),
+            Text('Prueba con otro filtro',
+                style: TextStyle(fontSize: 13, color: mg.text4)),
+          ],
+        ),
+      );
+
+  Widget _filtroChip(String label, String? id, Color color, MgColors mg) {
+    final sel = _filtro == id;
+    return GestureDetector(
+      onTap: () => setState(() => _filtro = id),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+        decoration: BoxDecoration(
+          color: sel ? color : mg.card,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: sel ? color : mg.border),
+        ),
+        child: Text(label,
+            style: TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w600,
+                color: sel ? Colors.white : mg.text2)),
       ),
     );
   }

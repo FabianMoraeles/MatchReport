@@ -72,6 +72,18 @@ void main() {
           Perfil.fromMap(slotA, {'nombre': 'X', 'foto': ''}).fotoBase64, isNull);
     });
 
+    test('copyWith conserva u omite la foto según el centinela', () {
+      const p =
+          Perfil(id: slotA, nombre: 'Jost', color: Color(0xFF2E7D32), fotoBase64: 'QUJD');
+
+      // Cambiar solo el nombre conserva la foto.
+      expect(p.copyWith(nombre: 'Jose').fotoBase64, 'QUJD');
+      // Pasar null borra la foto.
+      expect(p.copyWith(fotoBase64: null).fotoBase64, isNull);
+      // Cambiar color conserva la foto.
+      expect(p.copyWith(color: const Color(0xFFD32F2F)).fotoBase64, 'QUJD');
+    });
+
     test('PerfilesLista resuelve nombre y color por id', () {
       final lista = [
         const Perfil(id: slotA, nombre: 'Jost', color: Color(0xFF4FC3F7)),

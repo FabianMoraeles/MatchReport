@@ -27,6 +27,7 @@ migrate_working_dir/
 **/doc/api/
 **/ios/Flutter/.last_build_id
 .dart_tool/
+.flutter-plugins
 .flutter-plugins-dependencies
 .pub-cache/
 .pub/
@@ -43,3 +44,22 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+/android/local.properties
+/android/**/gradle-wrapper.jar
+/android/.gradle/
+
+# Firebase: credenciales del proyecto, nunca se versionan.
+# Cada dev/dispositivo lo descarga desde Firebase Console y lo coloca aquí.
+android/app/google-services.json
+ios/Runner/GoogleService-Info.plist
+lib/firebase_options.dart
+
+# Firma de release: nunca se versiona.
+**/*.jks
+**/*.keystore
+android/key.properties
+
+# Archivos de entorno / secretos locales
+.env
+.env.*
+*.pem

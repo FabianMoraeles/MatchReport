@@ -1,38 +1,70 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
 import 'models/perfil.dart';
 import 'services/perfiles_service.dart';
-import 'screens/home_screen.dart';
-import 'screens/reporte_screen.dart';
-import 'screens/historial_screen.dart';
-import 'screens/nuevo_gasto_screen.dart';
+import 'theme/app_theme.dart';
+import 'widgets/loading_skeleton.dart';
 import 'screens/onboarding_screen.dart';
+import 'screens/root_shell.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp();
+  // Autenticación anónima: cada dispositivo obtiene una identidad de Firebase
+  // sin pedir login, requerida por las reglas de Firestore (auth != null).
+  if (FirebaseAuth.instance.currentUser == null) {
+    await FirebaseAuth.instance.signInAnonymously();
+  }
   await initializeDateFormatting('es', null);
+  await PreferenciaTema.cargar();
   runApp(const GastosApp());
 }
 
-class GastosApp extends StatelessWidget {
+class GastosApp extends StatefulWidget {
   const GastosApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final baseTheme = ThemeData(
-      useMaterial3: true,
-      colorScheme: ColorScheme.fromSeed(
-        seedColor: const Color(0xFFFF8A95), // rosa/coral suave
-        brightness: Brightness.light,
-      ),
-      scaffoldBackgroundColor: const Color(0xFFF5F5F5),
-    );
+  State<GastosApp> createState() => _GastosAppState();
+}
 
+class _GastosAppState extends State<GastosApp> {
+  final _perfilesService = PerfilesService();
+  String? _activoId;
+  bool _idCargado = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _cargarActivo();
+    IdentidadLocal.version.addListener(_cargarActivo);
+    PreferenciaTema.oscuro.addListener(_rebuild);
+  }
+
+  @override
+  void dispose() {
+    IdentidadLocal.version.removeListener(_cargarActivo);
+    PreferenciaTema.oscuro.removeListener(_rebuild);
+    super.dispose();
+  }
+
+  void _rebuild() {
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _cargarActivo() async {
+    final id = await IdentidadLocal.obtener();
+    if (!mounted) return;
+    setState(() {
+      _activoId = id;
+      _idCargado = true;
+    });
+  }
+
+  Widget _wrap(ThemeData theme, Widget home) {
     return MaterialApp(
       title: 'Gastos Pareja',
       debugShowCheckedModeBanner: false,
@@ -43,137 +75,45 @@ class GastosApp extends StatelessWidget {
         GlobalCupertinoLocalizations.delegate,
       ],
       supportedLocales: const [Locale('es'), Locale('en')],
-      theme: baseTheme.copyWith(
-        textTheme: GoogleFonts.nunitoTextTheme(baseTheme.textTheme),
-        cardTheme: CardThemeData(
-          elevation: 2,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-        ),
-      ),
-      home: const AppGate(),
+      theme: theme,
+      home: home,
     );
-  }
-}
-
-/// Decide si mostrar el onboarding (elegir quién soy) o la app.
-class AppGate extends StatefulWidget {
-  const AppGate({super.key});
-
-  @override
-  State<AppGate> createState() => _AppGateState();
-}
-
-class _AppGateState extends State<AppGate> {
-  final _perfilesService = PerfilesService();
-  String? _miId;
-  bool _idCargado = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _cargarId();
-    IdentidadLocal.version.addListener(_cargarId);
-  }
-
-  @override
-  void dispose() {
-    IdentidadLocal.version.removeListener(_cargarId);
-    super.dispose();
-  }
-
-  Future<void> _cargarId() async {
-    final id = await IdentidadLocal.obtener();
-    if (!mounted) return;
-    setState(() {
-      _miId = id;
-      _idCargado = true;
-    });
   }
 
   @override
   Widget build(BuildContext context) {
+    final oscuro = PreferenciaTema.oscuro.value;
+
     if (!_idCargado) {
-      return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
+      return _wrap(
+        construirTema(accentPorDefecto, oscuro),
+        const Scaffold(body: Center(child: CircularProgressIndicator())),
       );
     }
 
     return StreamBuilder<List<Perfil>>(
       stream: _perfilesService.perfilesStream(),
       builder: (context, snapshot) {
-        if (!snapshot.hasData) {
-          return const Scaffold(
-            body: Center(child: CircularProgressIndicator()),
+        final perfiles = snapshot.data;
+        final activo = perfiles?.porId(_activoId);
+        final accent = activo?.color ?? accentPorDefecto;
+        final theme = construirTema(accent, oscuro);
+
+        if (perfiles == null) {
+          return _wrap(
+            theme,
+            const Scaffold(body: LoadingSkeleton()),
           );
         }
-        final perfiles = snapshot.data!;
-        final yo = perfiles.porId(_miId);
 
-        // Sin identidad local, o mi perfil ya no existe → onboarding.
-        if (_miId == null || yo == null) {
-          return const OnboardingScreen();
+        final Widget home;
+        if (_activoId == null || activo == null) {
+          home = const OnboardingScreen();
+        } else {
+          home = RootShell(perfiles: perfiles, activoId: _activoId!);
         }
-
-        return RootShell(perfiles: perfiles, miPerfilId: _miId!);
+        return _wrap(theme, home);
       },
-    );
-  }
-}
-
-/// Contenedor con BottomNavigationBar: Inicio, Reporte, Historial.
-class RootShell extends StatefulWidget {
-  final List<Perfil> perfiles;
-  final String miPerfilId;
-
-  const RootShell({
-    super.key,
-    required this.perfiles,
-    required this.miPerfilId,
-  });
-
-  @override
-  State<RootShell> createState() => _RootShellState();
-}
-
-class _RootShellState extends State<RootShell> {
-  int _index = 0;
-
-  @override
-  Widget build(BuildContext context) {
-    final pages = [
-      HomeScreen(perfiles: widget.perfiles, miPerfilId: widget.miPerfilId),
-      ReporteScreen(perfiles: widget.perfiles),
-      HistorialScreen(perfiles: widget.perfiles),
-    ];
-
-    return Scaffold(
-      body: IndexedStack(index: _index, children: pages),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => abrirNuevoGasto(
-          context,
-          perfiles: widget.perfiles,
-          miPerfilId: widget.miPerfilId,
-        ),
-        icon: const Icon(Icons.add),
-        label: const Text('Gasto'),
-      ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: (i) => setState(() => _index = i),
-        destinations: const [
-          NavigationDestination(
-              icon: Icon(Icons.home_outlined),
-              selectedIcon: Icon(Icons.home),
-              label: 'Inicio'),
-          NavigationDestination(
-              icon: Icon(Icons.bar_chart_outlined),
-              selectedIcon: Icon(Icons.bar_chart),
-              label: 'Reporte'),
-          NavigationDestination(icon: Icon(Icons.history), label: 'Historial'),
-        ],
-      ),
     );
   }
 }

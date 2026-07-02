@@ -14,6 +14,11 @@ class FirestoreService {
     return _gastos.add(gasto.toMap());
   }
 
+  /// Actualiza un gasto existente.
+  Future<void> actualizarGasto(String id, Gasto gasto) {
+    return _gastos.doc(id).update(gasto.toMap());
+  }
+
   /// Elimina un gasto por su id.
   Future<void> eliminarGasto(String id) {
     return _gastos.doc(id).delete();

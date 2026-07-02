@@ -1,72 +1,75 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-import 'perfil_avatar.dart';
-
-/// Card que muestra el total gastado por una persona.
+/// Card de resumen mensual de una persona, teñida con su color.
 class ResumenCard extends StatelessWidget {
   final String nombre;
   final Color color;
   final double total;
-  final String? fotoBase64;
+  final bool oscuro;
+  final VoidCallback? onTap;
 
   const ResumenCard({
     super.key,
     required this.nombre,
     required this.color,
     required this.total,
-    this.fotoBase64,
+    required this.oscuro,
+    this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
     final fmt = NumberFormat.currency(locale: 'es_GT', symbol: 'Q ');
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.15),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: color.withValues(alpha: 0.5)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+    return Material(
+      color: color.withValues(alpha: oscuro ? 0.14 : 0.08),
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(18),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 16),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: color.withValues(alpha: oscuro ? 0.33 : 0.27)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              PerfilAvatar(
-                nombre: nombre,
-                color: color,
-                fotoBase64: fotoBase64,
-                radius: 14,
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  nombre,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 15,
+              Row(
+                children: [
+                  Container(
+                    width: 9,
+                    height: 9,
+                    decoration:
+                        BoxDecoration(color: color, shape: BoxShape.circle),
                   ),
-                ),
+                  const SizedBox(width: 7),
+                  Expanded(
+                    child: Text(nombre,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.bold,
+                            color: color)),
+                  ),
+                ],
               ),
+              const SizedBox(height: 10),
+              Text(fmt.format(total),
+                  style: TextStyle(
+                      fontSize: 23,
+                      fontWeight: FontWeight.bold,
+                      color: color,
+                      letterSpacing: -0.5)),
+              const SizedBox(height: 3),
+              Text('este mes',
+                  style: TextStyle(
+                      fontSize: 11.5,
+                      color: color.withValues(alpha: 0.7))),
             ],
           ),
-          const SizedBox(height: 12),
-          Text(
-            fmt.format(total),
-            style: TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.bold,
-              color: color.withValues(alpha: 0.9),
-            ),
-          ),
-          const SizedBox(height: 2),
-          const Text(
-            'este mes',
-            style: TextStyle(fontSize: 12, color: Colors.black54),
-          ),
-        ],
+        ),
       ),
     );
   }

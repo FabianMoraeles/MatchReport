@@ -1,10 +1,12 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Modo simple sin autenticación: acceso libre.
-    // Suficiente para una app privada de dos personas distribuida por APK.
+    // Requiere autenticación (anónima) para leer/escribir. El modo de
+    // prueba (allow if true) expira a los 30 días y bloquea el acceso;
+    // esta regla es permanente y sigue siendo abierta para cualquier
+    // usuario autenticado, suficiente para una app privada de dos personas.
     match /{document=**} {
-      allow read, write: if true;
+      allow read, write: if request.auth != null;
     }
   }
 }

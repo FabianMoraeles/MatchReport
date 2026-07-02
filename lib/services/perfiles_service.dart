@@ -60,3 +60,21 @@ class IdentidadLocal {
     version.value++;
   }
 }
+
+/// Preferencia local de modo oscuro (por dispositivo, no se sincroniza).
+class PreferenciaTema {
+  static const _clave = 'darkMode';
+
+  static final ValueNotifier<bool> oscuro = ValueNotifier<bool>(false);
+
+  static Future<void> cargar() async {
+    final prefs = await SharedPreferences.getInstance();
+    oscuro.value = prefs.getBool(_clave) ?? false;
+  }
+
+  static Future<void> set(bool valor) async {
+    oscuro.value = valor;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_clave, valor);
+  }
+}

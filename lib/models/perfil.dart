@@ -36,7 +36,27 @@ class Perfil {
         'color': color.toARGB32(),
         'foto': fotoBase64,
       };
+
+  /// Copia con cambios. Para `fotoBase64`, pasar `null` la borra; omitirlo la
+  /// conserva (se distingue con un centinela).
+  Perfil copyWith({
+    String? nombre,
+    Color? color,
+    Object? fotoBase64 = _sinCambio,
+  }) {
+    return Perfil(
+      id: id,
+      nombre: nombre ?? this.nombre,
+      color: color ?? this.color,
+      fotoBase64: identical(fotoBase64, _sinCambio)
+          ? this.fotoBase64
+          : fotoBase64 as String?,
+    );
+  }
 }
+
+/// Centinela para distinguir "no cambiar" de "poner en null" en copyWith.
+const Object _sinCambio = Object();
 
 /// Helpers para trabajar con la lista de perfiles cargada desde Firestore.
 extension PerfilesLista on List<Perfil> {

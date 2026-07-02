@@ -13,20 +13,26 @@ class Categoria {
   });
 }
 
-/// Catálogo de categorías disponibles.
+/// Catálogo de categorías disponibles (orden e íconos del diseño).
 const List<Categoria> categorias = [
-  Categoria(nombre: 'Comida', icono: Icons.restaurant, color: Colors.orange),
+  Categoria(nombre: 'Comida', icono: Icons.restaurant, color: Color(0xFFFF9800)),
+  Categoria(
+      nombre: 'Transporte',
+      icono: Icons.directions_car,
+      color: Color(0xFF2196F3)),
   Categoria(
       nombre: 'Supermercado',
       icono: Icons.shopping_cart,
-      color: Colors.green),
+      color: Color(0xFF4CAF50)),
   Categoria(
-      nombre: 'Transporte', icono: Icons.directions_car, color: Colors.blue),
+      nombre: 'Entretenimiento',
+      icono: Icons.local_movies,
+      color: Color(0xFF9C27B0)),
   Categoria(
-      nombre: 'Entretenimiento', icono: Icons.movie, color: Colors.purple),
-  Categoria(
-      nombre: 'Salud', icono: Icons.health_and_safety, color: Colors.red),
-  Categoria(nombre: 'Otro', icono: Icons.category, color: Colors.grey),
+      nombre: 'Salud',
+      icono: Icons.health_and_safety,
+      color: Color(0xFFF44336)),
+  Categoria(nombre: 'Otro', icono: Icons.more_horiz, color: Color(0xFF757575)),
 ];
 
 /// Devuelve la [Categoria] por su nombre, o la categoría "Otro" como fallback.
