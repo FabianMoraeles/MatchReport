@@ -7,6 +7,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'models/perfil.dart';
 import 'services/perfiles_service.dart';
 import 'theme/app_theme.dart';
+import 'theme/temas.dart';
 import 'widgets/loading_skeleton.dart';
 import 'screens/onboarding_screen.dart';
 import 'screens/root_shell.dart';
@@ -42,12 +43,14 @@ class _GastosAppState extends State<GastosApp> {
     _cargarActivo();
     IdentidadLocal.version.addListener(_cargarActivo);
     PreferenciaTema.oscuro.addListener(_rebuild);
+    PreferenciaTema.temaId.addListener(_rebuild);
   }
 
   @override
   void dispose() {
     IdentidadLocal.version.removeListener(_cargarActivo);
     PreferenciaTema.oscuro.removeListener(_rebuild);
+    PreferenciaTema.temaId.removeListener(_rebuild);
     super.dispose();
   }
 
@@ -83,10 +86,11 @@ class _GastosAppState extends State<GastosApp> {
   @override
   Widget build(BuildContext context) {
     final oscuro = PreferenciaTema.oscuro.value;
+    final tema = temaPorId(PreferenciaTema.temaId.value);
 
     if (!_idCargado) {
       return _wrap(
-        construirTema(accentPorDefecto, oscuro),
+        construirTema(tema, accentPorDefecto, oscuro),
         const Scaffold(body: Center(child: CircularProgressIndicator())),
       );
     }
@@ -97,7 +101,7 @@ class _GastosAppState extends State<GastosApp> {
         final perfiles = snapshot.data;
         final activo = perfiles?.porId(_activoId);
         final accent = activo?.color ?? accentPorDefecto;
-        final theme = construirTema(accent, oscuro);
+        final theme = construirTema(tema, accent, oscuro);
 
         if (perfiles == null) {
           return _wrap(

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../constants/personas.dart';
 import '../models/perfil.dart';
 import '../services/perfiles_service.dart';
+import '../theme/mg_colors.dart';
 import '../widgets/perfil_avatar.dart';
 import 'editar_perfil.dart';
 
@@ -14,6 +15,7 @@ class OnboardingScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final mg = context.mg;
     final service = PerfilesService();
 
     return Scaffold(
@@ -40,20 +42,20 @@ class OnboardingScreen extends StatelessWidget {
                       style: TextStyle(
                           fontSize: 26, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 8),
-                  const Text('¿Quién eres en este dispositivo?',
+                  Text('¿Quién eres en este dispositivo?',
                       textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 16, color: Colors.black54)),
+                      style: TextStyle(fontSize: 16, color: mg.text2)),
                   const SizedBox(height: 40),
                   for (final slot in slots) ...[
                     _slotCard(context, slot, perfiles.porId(slot)),
                     const SizedBox(height: 16),
                   ],
                   const Spacer(),
-                  const Text(
+                  Text(
                     'Cada persona elige su propio perfil en su teléfono. '
                     'Los gastos se comparten entre ambos.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 12, color: Colors.black45),
+                    style: TextStyle(fontSize: 12, color: mg.text4),
                   ),
                 ],
               ),
@@ -65,11 +67,12 @@ class OnboardingScreen extends StatelessWidget {
   }
 
   Widget _slotCard(BuildContext context, String slot, Perfil? perfil) {
+    final mg = context.mg;
     final existe = perfil != null;
     final color = perfil?.color ?? colorDefaultDeSlot(slot);
 
     return Material(
-      color: existe ? color.withValues(alpha: 0.15) : Colors.white,
+      color: existe ? color.withValues(alpha: 0.15) : mg.card,
       borderRadius: BorderRadius.circular(16),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
@@ -87,7 +90,7 @@ class OnboardingScreen extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: existe ? color : Colors.grey.shade300,
+              color: existe ? color : mg.inputBorder,
               width: existe ? 2 : 1,
             ),
           ),
@@ -114,7 +117,7 @@ class OnboardingScreen extends StatelessWidget {
                       fontSize: 18, fontWeight: FontWeight.bold),
                 ),
               ),
-              const Icon(Icons.chevron_right, color: Colors.black38),
+              Icon(Icons.chevron_right, color: mg.text4),
             ],
           ),
         ),

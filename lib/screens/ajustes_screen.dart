@@ -8,6 +8,7 @@ import '../models/perfil.dart';
 import '../services/image_util.dart';
 import '../services/perfiles_service.dart';
 import '../theme/mg_colors.dart';
+import '../theme/temas.dart';
 import '../widgets/perfil_avatar.dart';
 import '../widgets/toast.dart';
 
@@ -260,6 +261,14 @@ class _AjustesBodyState extends State<AjustesBody> {
         ]),
         const SizedBox(height: 14),
 
+        // Tema de la app
+        _card(mg, [
+          _tituloSeccion('TEMA DE LA APP', mg),
+          const SizedBox(height: 6),
+          for (final t in temasDisponibles) _opcionTema(t, mg, oscuro),
+        ]),
+        const SizedBox(height: 14),
+
         // Modo oscuro
         _card(mg, [
           Row(
@@ -298,6 +307,102 @@ class _AjustesBodyState extends State<AjustesBody> {
           ),
         ], padding: 14),
       ],
+    );
+  }
+
+  /// Opción de la lista de temas: vista previa (paleta + fuente del tema),
+  /// nombre, descripción y check si está activo.
+  Widget _opcionTema(TemaApp t, MgColors mg, bool oscuro) {
+    final accent = Theme.of(context).colorScheme.primary;
+    final sel = PreferenciaTema.temaId.value == t.id;
+    final paleta = oscuro ? t.oscuro : t.claro;
+    final acentoPreview = t.acentoFijo ?? accent;
+    final fuentePreview = t
+        .fuente(const TextTheme())
+        .bodyMedium
+        ?.copyWith(
+            fontSize: 15, fontWeight: FontWeight.bold, color: paleta.text) ??
+        TextStyle(
+            fontSize: 15, fontWeight: FontWeight.bold, color: paleta.text);
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: InkWell(
+        onTap: () {
+          PreferenciaTema.setTema(t.id);
+          mostrarToast(context, 'Tema ${t.nombre} aplicado');
+        },
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: sel ? accent : mg.border,
+              width: sel ? 2 : 1,
+            ),
+            color: sel ? accent.withValues(alpha: 0.06) : Colors.transparent,
+          ),
+          child: Row(
+            children: [
+              // Vista previa: fondo + card del tema con "Aa" en su fuente
+              Container(
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(
+                  color: paleta.bg,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: paleta.border),
+                ),
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Container(
+                      width: 34,
+                      height: 30,
+                      decoration: BoxDecoration(
+                        color: paleta.card,
+                        borderRadius: BorderRadius.circular(7),
+                        border: Border.all(color: paleta.border),
+                      ),
+                      alignment: Alignment.center,
+                      child: Text('Aa', style: fuentePreview),
+                    ),
+                    Positioned(
+                      right: 5,
+                      bottom: 5,
+                      child: Container(
+                        width: 9,
+                        height: 9,
+                        decoration: BoxDecoration(
+                            color: acentoPreview, shape: BoxShape.circle),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Icon(t.icono, size: 18, color: sel ? accent : mg.text3),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(t.nombre,
+                        style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                            color: mg.text)),
+                    Text(t.descripcion,
+                        style: TextStyle(fontSize: 12.5, color: mg.text3)),
+                  ],
+                ),
+              ),
+              if (sel) Icon(Icons.check_circle, size: 22, color: accent),
+            ],
+          ),
+        ),
+      ),
     );
   }
 

@@ -5,6 +5,7 @@ import '../constants/personas.dart';
 import '../models/perfil.dart';
 import '../services/image_util.dart';
 import '../services/perfiles_service.dart';
+import '../theme/mg_colors.dart';
 import '../widgets/color_picker.dart';
 import '../widgets/perfil_avatar.dart';
 
@@ -163,15 +164,17 @@ class _EditarPerfilSheetState extends State<_EditarPerfilSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final mg = context.mg;
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
     final esNuevo = widget.actual == null;
 
     return Padding(
       padding: EdgeInsets.only(bottom: bottomInset),
       child: Container(
-        decoration: const BoxDecoration(
-          color: Color(0xFFF5F5F5),
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        decoration: BoxDecoration(
+          color: mg.card,
+          borderRadius:
+              const BorderRadius.vertical(top: Radius.circular(24)),
         ),
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
         child: Column(
@@ -184,7 +187,7 @@ class _EditarPerfilSheetState extends State<_EditarPerfilSheet> {
                 height: 4,
                 margin: const EdgeInsets.only(bottom: 16),
                 decoration: BoxDecoration(
-                  color: Colors.grey.shade400,
+                  color: mg.handle,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -218,7 +221,7 @@ class _EditarPerfilSheetState extends State<_EditarPerfilSheet> {
                       decoration: BoxDecoration(
                         color: Theme.of(context).colorScheme.primary,
                         shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white, width: 2),
+                        border: Border.all(color: mg.card, width: 2),
                       ),
                       child: const Icon(Icons.camera_alt,
                           size: 18, color: Colors.white),
@@ -244,12 +247,17 @@ class _EditarPerfilSheetState extends State<_EditarPerfilSheet> {
               autofocus: esNuevo,
               textCapitalization: TextCapitalization.words,
               onChanged: (_) => setState(() {}),
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 hintText: 'Cómo quieres que te vean',
                 filled: true,
-                fillColor: Colors.white,
+                fillColor: mg.input,
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.all(Radius.circular(16)),
+                  borderRadius: const BorderRadius.all(Radius.circular(16)),
+                  borderSide: BorderSide(color: mg.inputBorder),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: const BorderRadius.all(Radius.circular(16)),
+                  borderSide: BorderSide(color: mg.inputBorder),
                 ),
               ),
             ),

@@ -8,6 +8,7 @@ import 'package:gastos/constants/categorias.dart';
 import 'package:gastos/constants/personas.dart';
 import 'package:gastos/models/gasto.dart';
 import 'package:gastos/models/perfil.dart';
+import 'package:gastos/theme/temas.dart';
 
 void main() {
   group('Gasto', () {
@@ -100,6 +101,20 @@ void main() {
     test('categoriaPorNombre usa "Otro" como fallback', () {
       expect(categoriaPorNombre('Comida').nombre, 'Comida');
       expect(categoriaPorNombre('Inexistente').nombre, 'Otro');
+    });
+  });
+
+  group('Temas', () {
+    test('los ids de tema son únicos y hay varios disponibles', () {
+      final ids = temasDisponibles.map((t) => t.id).toSet();
+      expect(ids.length, temasDisponibles.length);
+      expect(temasDisponibles.length, greaterThanOrEqualTo(6));
+    });
+
+    test('temaPorId resuelve y usa "elegante" como fallback', () {
+      expect(temaPorId('adorable').nombre, 'Adorable');
+      expect(temaPorId('retro').acentoFijo, isNotNull);
+      expect(temaPorId('no-existe').id, 'elegante');
     });
   });
 }

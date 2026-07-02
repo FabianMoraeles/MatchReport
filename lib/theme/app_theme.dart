@@ -1,16 +1,22 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'mg_colors.dart';
+import 'temas.dart';
 
 /// Color de acento por defecto cuando aún no hay perfil activo.
 const Color accentPorDefecto = Color(0xFF2E7D32);
 
-/// Construye el tema de la app a partir del color de acento del usuario activo
-/// y de si está en modo oscuro. El acento tiñe botones, chips, FAB y resaltados.
-ThemeData construirTema(Color accent, bool oscuro) {
+/// Construye el ThemeData combinando:
+/// - el tema visual elegido ([tema]: paleta + tipografía),
+/// - el color personal del usuario activo ([accentUsuario]),
+/// - y el modo oscuro.
+///
+/// Si el tema define [TemaApp.acentoFijo], ese acento manda sobre el color
+/// del usuario (solo para la interfaz; la identidad por persona se mantiene).
+ThemeData construirTema(TemaApp tema, Color accentUsuario, bool oscuro) {
   final brillo = oscuro ? Brightness.dark : Brightness.light;
-  final mg = oscuro ? MgColors.dark : MgColors.light;
+  final MgColors mg = oscuro ? tema.oscuro : tema.claro;
+  final accent = tema.acentoFijo ?? accentUsuario;
 
   final base = ThemeData(
     useMaterial3: true,
@@ -24,7 +30,8 @@ ThemeData construirTema(Color accent, bool oscuro) {
   );
 
   return base.copyWith(
-    textTheme: GoogleFonts.robotoTextTheme(base.textTheme)
+    textTheme: tema
+        .fuente(base.textTheme)
         .apply(bodyColor: mg.text, displayColor: mg.text),
     cardTheme: CardThemeData(
       color: mg.card,
